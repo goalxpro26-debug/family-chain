@@ -1,0 +1,41 @@
+title: {"screen":"title","level":"0","endless":"0","wave":"0","chain":"0","members":"0","score":"0","time":"0","items":"0","target":"0","stumbles":"0","tangles":"0","rivalitems":"0","rivalchain":"0","dark":"0","stepms":"0","hx":"-1","hy":"-1","dir":"-","paused":"0","muted":"0","auto":"0","hold":"0","won":"0","over":"0","mission":"","missionok":"0","stars":"0","ovl":"0","endp":"-","dbg":""}
+unlocked all levels
+L1 started: target=6 time=87 mission=Score 600 or more (no tangles)
+L1 WIN: score=600 (expected 600) stars=3 missionok=1 items=6 time=78
+L2 started: target=6 time=87 mission=Finish with no stumbles
+L2 WIN: score=600 (expected 600) stars=3 missionok=1 items=6 time=75
+L3 started: target=6 time=82 mission=Finish with 15s or more left
+L3 WIN: score=600 (expected 600) stars=3 missionok=1 items=6 time=75
+L4 started: target=7 time=81 mission=Score 700 or more (no tangles)
+L4 WIN: score=700 (expected 700) stars=3 missionok=1 items=7 time=73
+L5 started: target=7 time=78 mission=Finish with no stumbles
+L5 WIN: score=700 (expected 700) stars=3 missionok=1 items=7 time=68
+L6 started: target=8 time=77 mission=Finish with 15s or more left
+L6 WIN: score=800 (expected 800) stars=3 missionok=1 items=8 time=64
+L7 started: target=8 time=72 mission=Score 800 or more (no tangles)
+L7 WIN: score=800 (expected 800) stars=3 missionok=1 items=8 time=60
+L8 started: target=9 time=72 mission=Finish with no stumbles
+L8 WIN: score=900 (expected 900) stars=3 missionok=1 items=9 time=60
+L9 started: target=9 time=67 mission=Finish with 15s or more left
+L9 WIN: score=900 (expected 900) stars=3 missionok=1 items=9 time=50
+L10 started: target=10 time=67 mission=Score 1000 or more (no tangles)
+L10 WIN: score=1000 (expected 1000) stars=3 missionok=1 items=10 time=53
+L11 started: target=10 time=62 mission=Finish with no stumbles
+L11 WIN: score=1000 (expected 1000) stars=3 missionok=1 items=10 time=49
+L12 started: target=12 time=58 mission=Finish with 15s or more left
+L12 WIN: score=1200 (expected 1200) stars=3 missionok=1 items=12 time=40
+
+SWEEP: 12/12 levels won by autoplay, 12/12 scores match solver
+L1 WIN  score=600 expected=600 stars=3 missionok=true items=6/6 time_left=78
+L2 WIN  score=600 expected=600 stars=3 missionok=true items=6/6 time_left=75
+L3 WIN  score=600 expected=600 stars=3 missionok=true items=6/6 time_left=75
+L4 WIN  score=700 expected=700 stars=3 missionok=true items=7/7 time_left=73
+L5 WIN  score=700 expected=700 stars=3 missionok=true items=7/7 time_left=68
+L6 WIN  score=800 expected=800 stars=3 missionok=true items=8/8 time_left=64
+L7 WIN  score=800 expected=800 stars=3 missionok=true items=8/8 time_left=60
+L8 WIN  score=900 expected=900 stars=3 missionok=true items=9/9 time_left=60
+L9 WIN  score=900 expected=900 stars=3 missionok=true items=9/9 time_left=50
+L10 WIN  score=1000 expected=1000 stars=3 missionok=true items=10/10 time_left=53
+L11 WIN  score=1000 expected=1000 stars=3 missionok=true items=10/10 time_left=49
+L12 WIN  score=1200 expected=1200 stars=3 missionok=true items=12/12 time_left=40
+EXIT:0

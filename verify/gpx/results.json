@@ -1,0 +1,312 @@
+[
+  {
+    "name": "page loads, title state reported",
+    "ok": true,
+    "detail": "{\"screen\":\"title\",\"level\":\"0\",\"endless\":\"0\",\"wave\":\"0\",\"chain\":\"0\",\"members\":\"0\",\"score\":\"0\",\"time\":\"0\",\"items\":\"0\",\"target\":\"0\",\"stumbles\":\"0\",\"tangles\":\"0\",\"rivalitems\":\"0\",\"rivalchain\":\"0\",\"dark\":\"0\",\"stepms\":\"0\",\"hx\":\"-1\",\"hy\":\"-1\",\"dir\":\"-\",\"paused\":\"0\",\"muted\":\"0\",\"auto\":\"0\",\"hold\":\"0\",\"won\":\"0\",\"over\":\"0\",\"mission\":\"\",\"missionok\":\"0\",\"stars\":\"0\",\"ovl\":\"0\",\"endp\":\"-\",\"dbg\":\"\"}"
+  },
+  {
+    "name": "canvas non-blank (title screenshot, distinct colors)",
+    "ok": true,
+    "detail": "distinct=1125"
+  },
+  {
+    "name": "GamePix SDK loads (window.GamePix object)",
+    "ok": true,
+    "detail": "{\"obj\":\"object\",\"lifecycle\":\"function\",\"ads\":\"function\",\"events\":\"function\"}"
+  },
+  {
+    "name": "GamePix lifecycle/ads/events API present",
+    "ok": true,
+    "detail": "{\"obj\":\"object\",\"lifecycle\":\"function\",\"ads\":\"function\",\"events\":\"function\"}"
+  },
+  {
+    "name": "GamePix loaded() reported from Lua at title",
+    "ok": true,
+    "detail": "flag=1"
+  },
+  {
+    "name": "no GameDistribution residue in page (GD_OPTIONS/gdsdk absent)",
+    "ok": true,
+    "detail": "{\"gdOptions\":\"undefined\",\"gdsdk\":\"undefined\"}"
+  },
+  {
+    "name": "HOW TO PLAY opens overlay (screen stays title)",
+    "ok": true,
+    "detail": "{\"screen\":\"title\",\"level\":\"0\",\"endless\":\"0\",\"wave\":\"0\",\"chain\":\"0\",\"members\":\"0\",\"score\":\"0\",\"time\":\"0\",\"items\":\"0\",\"target\":\"0\",\"stumbles\":\"0\",\"tangles\":\"0\",\"rivalitems\":\"0\",\"rivalchain\":\"0\",\"dark\":\"0\",\"stepms\":\"0\",\"hx\":\"-1\",\"hy\":\"-1\",\"dir\":\"-\",\"paused\":\"0\",\"muted\":\"0\",\"auto\":\"0\",\"hold\":\"0\",\"won\":\"0\",\"over\":\"0\",\"mission\":\"\",\"missionok\":\"0\",\"stars\":\"0\",\"ovl\":\"1\",\"endp\":\"-\",\"dbg\":\"hit:4,ovl:false\"}"
+  },
+  {
+    "name": "GOT IT closes how-to overlay",
+    "ok": true,
+    "detail": "{\"screen\":\"title\",\"level\":\"0\",\"endless\":\"0\",\"wave\":\"0\",\"chain\":\"0\",\"members\":\"0\",\"score\":\"0\",\"time\":\"0\",\"items\":\"0\",\"target\":\"0\",\"stumbles\":\"0\",\"tangles\":\"0\",\"rivalitems\":\"0\",\"rivalchain\":\"0\",\"dark\":\"0\",\"stepms\":\"0\",\"hx\":\"-1\",\"hy\":\"-1\",\"dir\":\"-\",\"paused\":\"0\",\"muted\":\"0\",\"auto\":\"0\",\"hold\":\"0\",\"won\":\"0\",\"over\":\"0\",\"mission\":\"\",\"missionok\":\"0\",\"stars\":\"0\",\"ovl\":\"0\",\"endp\":\"-\",\"dbg\":\"hit:6,ovl:true\"}"
+  },
+  {
+    "name": "PLAY starts level 1",
+    "ok": true,
+    "detail": "{\"screen\":\"play\",\"level\":\"1\",\"endless\":\"0\",\"wave\":\"0\",\"chain\":\"1\",\"members\":\"0\",\"score\":\"0\",\"time\":\"90\",\"items\":\"0\",\"target\":\"6\",\"stumbles\":\"0\",\"tangles\":\"0\",\"rivalitems\":\"0\",\"rivalchain\":\"1\",\"dark\":\"0\",\"stepms\":\"200\",\"hx\":\"1\",\"hy\":\"1\",\"dir\":\"-\",\"paused\":\"1\",\"muted\":\"0\",\"auto\":\"0\",\"hold\":\"0\",\"won\":\"0\",\"over\":\"0\",\"mission\":\"Score 600 or more (no tangles)\",\"missionok\":\"0\",\"stars\":\"0\",\"ovl\":\"0\",\"endp\":\"-\",\"dbg\":\"hit:1,ovl:false\"}"
+  },
+  {
+    "name": "pre-roll interstitial pauses then resumes",
+    "ok": true,
+    "detail": "sawPause=true unpaused=true"
+  },
+  {
+    "name": "GamePix gameStart() reported from Lua on level start",
+    "ok": true,
+    "detail": "flag=1"
+  },
+  {
+    "name": "MENU returns to title (after pre-roll)",
+    "ok": true,
+    "detail": "{\"screen\":\"title\",\"level\":\"1\",\"endless\":\"0\",\"wave\":\"0\",\"chain\":\"1\",\"members\":\"0\",\"score\":\"0\",\"time\":\"88\",\"items\":\"0\",\"target\":\"6\",\"stumbles\":\"0\",\"tangles\":\"0\",\"rivalitems\":\"0\",\"rivalchain\":\"1\",\"dark\":\"0\",\"stepms\":\"200\",\"hx\":\"1\",\"hy\":\"1\",\"dir\":\"-\",\"paused\":\"0\",\"muted\":\"0\",\"auto\":\"0\",\"hold\":\"0\",\"won\":\"0\",\"over\":\"0\",\"mission\":\"Score 600 or more (no tangles)\",\"missionok\":\"0\",\"stars\":\"0\",\"ovl\":\"0\",\"endp\":\"-\",\"dbg\":\"hit:1,ovl:false\"}"
+  },
+  {
+    "name": "U unlock accepted on title",
+    "ok": true,
+    "detail": "{\"screen\":\"title\",\"level\":\"1\",\"endless\":\"0\",\"wave\":\"0\",\"chain\":\"1\",\"members\":\"0\",\"score\":\"0\",\"time\":\"88\",\"items\":\"0\",\"target\":\"6\",\"stumbles\":\"0\",\"tangles\":\"0\",\"rivalitems\":\"0\",\"rivalchain\":\"1\",\"dark\":\"0\",\"stepms\":\"200\",\"hx\":\"1\",\"hy\":\"1\",\"dir\":\"-\",\"paused\":\"0\",\"muted\":\"0\",\"auto\":\"0\",\"hold\":\"0\",\"won\":\"0\",\"over\":\"0\",\"mission\":\"Score 600 or more (no tangles)\",\"missionok\":\"0\",\"stars\":\"0\",\"ovl\":\"0\",\"endp\":\"-\",\"dbg\":\"hit:1,ovl:false\"}"
+  },
+  {
+    "name": "LEVELS opens level select",
+    "ok": true,
+    "detail": "{\"screen\":\"levels\",\"level\":\"1\",\"endless\":\"0\",\"wave\":\"0\",\"chain\":\"1\",\"members\":\"0\",\"score\":\"0\",\"time\":\"88\",\"items\":\"0\",\"target\":\"6\",\"stumbles\":\"0\",\"tangles\":\"0\",\"rivalitems\":\"0\",\"rivalchain\":\"1\",\"dark\":\"0\",\"stepms\":\"200\",\"hx\":\"1\",\"hy\":\"1\",\"dir\":\"-\",\"paused\":\"0\",\"muted\":\"0\",\"auto\":\"0\",\"hold\":\"0\",\"won\":\"0\",\"over\":\"0\",\"mission\":\"Score 600 or more (no tangles)\",\"missionok\":\"0\",\"stars\":\"0\",\"ovl\":\"0\",\"endp\":\"-\",\"dbg\":\"hit:2,ovl:false\"}"
+  },
+  {
+    "name": "level 1 loads (First Evening, target 6, 90s, chain 1, still)",
+    "ok": true,
+    "detail": "level=1 target=6 time=87 chain=1 dir=- mission=Score 600 or more (no tangles)"
+  },
+  {
+    "name": "wall bump counts one stumble (held key, cooldown holds)",
+    "ok": true,
+    "detail": "stumbles=1 hx=1 hy=1"
+  },
+  {
+    "name": "autoplay turns on",
+    "ok": true,
+    "detail": "{\"screen\":\"play\",\"level\":\"1\",\"endless\":\"0\",\"wave\":\"0\",\"chain\":\"4\",\"members\":\"3\",\"score\":\"300\",\"time\":\"81\",\"items\":\"3\",\"target\":\"6\",\"stumbles\":\"1\",\"tangles\":\"0\",\"rivalitems\":\"3\",\"rivalchain\":\"4\",\"dark\":\"0\",\"stepms\":\"224\",\"hx\":\"7\",\"hy\":\"7\",\"dir\":\"N\",\"paused\":\"0\",\"muted\":\"0\",\"auto\":\"1\",\"hold\":\"0\",\"won\":\"0\",\"over\":\"0\",\"mission\":\"Score 600 or more (no tangles)\",\"missionok\":\"0\",\"stars\":\"0\",\"ovl\":\"0\",\"endp\":\"-\",\"dbg\":\"dir:W,scr:play,pau:false,over:false\"}"
+  },
+  {
+    "name": "item pickup adds a member and 100 points",
+    "ok": true,
+    "detail": "items=3 chain=4 score=300 stepms=224"
+  },
+  {
+    "name": "chain slows as it grows (3 members, step 224ms)",
+    "ok": true,
+    "detail": "items=3 chain=4 stepms=224"
+  },
+  {
+    "name": "pause key pauses (tangle test setup)",
+    "ok": true,
+    "detail": "{\"screen\":\"play\",\"level\":\"1\",\"endless\":\"0\",\"wave\":\"0\",\"chain\":\"5\",\"members\":\"4\",\"score\":\"400\",\"time\":\"79\",\"items\":\"4\",\"target\":\"6\",\"stumbles\":\"1\",\"tangles\":\"0\",\"rivalitems\":\"3\",\"rivalchain\":\"4\",\"dark\":\"0\",\"stepms\":\"232\",\"hx\":\"14\",\"hy\":\"7\",\"dir\":\"S\",\"paused\":\"1\",\"muted\":\"0\",\"auto\":\"1\",\"hold\":\"0\",\"won\":\"0\",\"over\":\"0\",\"mission\":\"Score 600 or more (no tangles)\",\"missionok\":\"0\",\"stars\":\"0\",\"ovl\":\"1\",\"endp\":\"-\",\"dbg\":\"dir:W,scr:play,pau:false,over:false\"}"
+  },
+  {
+    "name": "tangle loses the last 2 members and 100 points",
+    "ok": true,
+    "detail": "before chain=5 score=400 after chain=3 score=300 tangles=1"
+  },
+  {
+    "name": "level 1 won by autoplay after the tangle (score 500, 2 stars)",
+    "ok": true,
+    "detail": "screen=win score=500 stars=2 missionok=0 items=6"
+  },
+  {
+    "name": "level 1 score mission missed after the tangle (needs 600)",
+    "ok": true,
+    "detail": "mission=Score 600 or more (no tangles) missionok=0"
+  },
+  {
+    "name": "NEXT LEVEL starts level 2",
+    "ok": true,
+    "detail": "level=2 mission=Finish with no stumbles"
+  },
+  {
+    "name": "level-complete interstitial pauses then resumes (L1->L2)",
+    "ok": true,
+    "detail": "sawPause=true unpaused=true"
+  },
+  {
+    "name": "level 2 loads (Morning Rush, target 6, 90s)",
+    "ok": true,
+    "detail": "target=6 time=90 mission=Finish with no stumbles"
+  },
+  {
+    "name": "autoplay turns on for L2",
+    "ok": true,
+    "detail": "{\"screen\":\"play\",\"level\":\"2\",\"endless\":\"0\",\"wave\":\"0\",\"chain\":\"2\",\"members\":\"1\",\"score\":\"100\",\"time\":\"87\",\"items\":\"1\",\"target\":\"6\",\"stumbles\":\"0\",\"tangles\":\"0\",\"rivalitems\":\"0\",\"rivalchain\":\"1\",\"dark\":\"0\",\"stepms\":\"208\",\"hx\":\"10\",\"hy\":\"7\",\"dir\":\"S\",\"paused\":\"0\",\"muted\":\"0\",\"auto\":\"1\",\"hold\":\"0\",\"won\":\"0\",\"over\":\"0\",\"mission\":\"Finish with no stumbles\",\"missionok\":\"0\",\"stars\":\"0\",\"ovl\":\"0\",\"endp\":\"-\",\"dbg\":\"hit:8,ovl:true\"}"
+  },
+  {
+    "name": "level 2 won by autoplay (score 600, 3 stars)",
+    "ok": true,
+    "detail": "screen=win score=600 stars=3 missionok=1"
+  },
+  {
+    "name": "level 2 mission complete (no stumbles)",
+    "ok": true,
+    "detail": "mission=Finish with no stumbles missionok=1"
+  },
+  {
+    "name": "MENU returns to title (from level 2)",
+    "ok": true,
+    "detail": "{\"screen\":\"title\",\"level\":\"2\",\"endless\":\"0\",\"wave\":\"0\",\"chain\":\"7\",\"members\":\"6\",\"score\":\"600\",\"time\":\"82\",\"items\":\"6\",\"target\":\"6\",\"stumbles\":\"0\",\"tangles\":\"0\",\"rivalitems\":\"1\",\"rivalchain\":\"2\",\"dark\":\"0\",\"stepms\":\"248\",\"hx\":\"9\",\"hy\":\"5\",\"dir\":\"W\",\"paused\":\"0\",\"muted\":\"0\",\"auto\":\"1\",\"hold\":\"0\",\"won\":\"1\",\"over\":\"1\",\"mission\":\"Finish with no stumbles\",\"missionok\":\"1\",\"stars\":\"3\",\"ovl\":\"0\",\"endp\":\"-\",\"dbg\":\"hit:13,ovl:false\"}"
+  },
+  {
+    "name": "level 12 loads for the lose test (target 12, 60s)",
+    "ok": true,
+    "detail": "level=12 target=12 time=56 mission=Finish with 15s or more left"
+  },
+  {
+    "name": "closing timer ticks down (game time tracks wall time)",
+    "ok": true,
+    "detail": "time 56 -> 44"
+  },
+  {
+    "name": "rival family steals an item (rivalitems >= 1)",
+    "ok": true,
+    "detail": "rivalitems=9 rivalchain=10"
+  },
+  {
+    "name": "closing time: an aisle goes dark (dark >= 1)",
+    "ok": true,
+    "detail": "dark=1 time=40"
+  },
+  {
+    "name": "X latches the bot hold (hold=1)",
+    "ok": true,
+    "detail": "{\"screen\":\"play\",\"level\":\"12\",\"endless\":\"0\",\"wave\":\"0\",\"chain\":\"1\",\"members\":\"0\",\"score\":\"0\",\"time\":\"38\",\"items\":\"0\",\"target\":\"12\",\"stumbles\":\"0\",\"tangles\":\"0\",\"rivalitems\":\"12\",\"rivalchain\":\"13\",\"dark\":\"1\",\"stepms\":\"200\",\"hx\":\"16\",\"hy\":\"8\",\"dir\":\"-\",\"paused\":\"0\",\"muted\":\"0\",\"auto\":\"0\",\"hold\":\"1\",\"won\":\"0\",\"over\":\"0\",\"mission\":\"Finish with 15s or more left\",\"missionok\":\"0\",\"stars\":\"0\",\"ovl\":\"0\",\"endp\":\"-\",\"dbg\":\"hold:true\"}"
+  },
+  {
+    "name": "lose path: closing timer expiry loses L12",
+    "ok": true,
+    "detail": "screen=lose time=0 items=0"
+  },
+  {
+    "name": "TRY AGAIN restarts level 12 (timer reset)",
+    "ok": true,
+    "detail": "{\"screen\":\"play\",\"level\":\"12\",\"endless\":\"0\",\"wave\":\"0\",\"chain\":\"3\",\"members\":\"2\",\"score\":\"200\",\"time\":\"57\",\"items\":\"2\",\"target\":\"12\",\"stumbles\":\"0\",\"tangles\":\"0\",\"rivalitems\":\"1\",\"rivalchain\":\"2\",\"dark\":\"0\",\"stepms\":\"216\",\"hx\":\"12\",\"hy\":\"2\",\"dir\":\"S\",\"paused\":\"0\",\"muted\":\"0\",\"auto\":\"1\",\"hold\":\"0\",\"won\":\"0\",\"over\":\"0\",\"mission\":\"Finish with 15s or more left\",\"missionok\":\"0\",\"stars\":\"0\",\"ovl\":\"0\",\"endp\":\"-\",\"dbg\":\"hit:8,ovl:true\"}"
+  },
+  {
+    "name": "MENU returns to title (after lose test)",
+    "ok": true,
+    "detail": "{\"screen\":\"title\",\"level\":\"12\",\"endless\":\"0\",\"wave\":\"0\",\"chain\":\"3\",\"members\":\"2\",\"score\":\"200\",\"time\":\"57\",\"items\":\"2\",\"target\":\"12\",\"stumbles\":\"0\",\"tangles\":\"0\",\"rivalitems\":\"1\",\"rivalchain\":\"2\",\"dark\":\"0\",\"stepms\":\"216\",\"hx\":\"12\",\"hy\":\"2\",\"dir\":\"S\",\"paused\":\"0\",\"muted\":\"0\",\"auto\":\"1\",\"hold\":\"0\",\"won\":\"0\",\"over\":\"0\",\"mission\":\"Finish with 15s or more left\",\"missionok\":\"0\",\"stars\":\"0\",\"ovl\":\"0\",\"endp\":\"-\",\"dbg\":\"hit:1,ovl:false\"}"
+  },
+  {
+    "name": "autoplay off before endless",
+    "ok": true,
+    "detail": "{\"screen\":\"title\",\"level\":\"12\",\"endless\":\"0\",\"wave\":\"0\",\"chain\":\"3\",\"members\":\"2\",\"score\":\"200\",\"time\":\"57\",\"items\":\"2\",\"target\":\"12\",\"stumbles\":\"0\",\"tangles\":\"0\",\"rivalitems\":\"1\",\"rivalchain\":\"2\",\"dark\":\"0\",\"stepms\":\"216\",\"hx\":\"12\",\"hy\":\"2\",\"dir\":\"S\",\"paused\":\"0\",\"muted\":\"0\",\"auto\":\"0\",\"hold\":\"0\",\"won\":\"0\",\"over\":\"0\",\"mission\":\"Finish with 15s or more left\",\"missionok\":\"0\",\"stars\":\"0\",\"ovl\":\"0\",\"endp\":\"-\",\"dbg\":\"hit:1,ovl:false\"}"
+  },
+  {
+    "name": "endless mode starts",
+    "ok": true,
+    "detail": "{\"screen\":\"play\",\"level\":\"1\",\"endless\":\"1\",\"wave\":\"1\",\"chain\":\"1\",\"members\":\"0\",\"score\":\"0\",\"time\":\"41\",\"items\":\"0\",\"target\":\"6\",\"stumbles\":\"0\",\"tangles\":\"0\",\"rivalitems\":\"1\",\"rivalchain\":\"2\",\"dark\":\"0\",\"stepms\":\"200\",\"hx\":\"1\",\"hy\":\"1\",\"dir\":\"-\",\"paused\":\"0\",\"muted\":\"0\",\"auto\":\"0\",\"hold\":\"0\",\"won\":\"0\",\"over\":\"0\",\"mission\":\"Score 600 or more (no tangles)\",\"missionok\":\"0\",\"stars\":\"0\",\"ovl\":\"0\",\"endp\":\"-\",\"dbg\":\"hit:3,ovl:false\"}"
+  },
+  {
+    "name": "endless wave 1 won by autoplay",
+    "ok": true,
+    "detail": "score=600 wave=1"
+  },
+  {
+    "name": "NEXT WAVE starts endless wave 2",
+    "ok": true,
+    "detail": "wave=2"
+  },
+  {
+    "name": "endless level-complete interstitial pauses then resumes",
+    "ok": true,
+    "detail": "sawPause=true unpaused=true"
+  },
+  {
+    "name": "pause key pauses in endless",
+    "ok": true,
+    "detail": "{\"screen\":\"play\",\"level\":\"1\",\"endless\":\"1\",\"wave\":\"2\",\"chain\":\"1\",\"members\":\"0\",\"score\":\"0\",\"time\":\"45\",\"items\":\"0\",\"target\":\"6\",\"stumbles\":\"0\",\"tangles\":\"0\",\"rivalitems\":\"0\",\"rivalchain\":\"1\",\"dark\":\"0\",\"stepms\":\"200\",\"hx\":\"16\",\"hy\":\"1\",\"dir\":\"-\",\"paused\":\"1\",\"muted\":\"0\",\"auto\":\"0\",\"hold\":\"0\",\"won\":\"0\",\"over\":\"0\",\"mission\":\"Finish with no stumbles\",\"missionok\":\"0\",\"stars\":\"0\",\"ovl\":\"1\",\"endp\":\"-\",\"dbg\":\"hit:8,ovl:true\"}"
+  },
+  {
+    "name": "pause key resumes in endless",
+    "ok": true,
+    "detail": "{\"screen\":\"play\",\"level\":\"1\",\"endless\":\"1\",\"wave\":\"2\",\"chain\":\"1\",\"members\":\"0\",\"score\":\"0\",\"time\":\"42\",\"items\":\"0\",\"target\":\"6\",\"stumbles\":\"0\",\"tangles\":\"0\",\"rivalitems\":\"0\",\"rivalchain\":\"1\",\"dark\":\"0\",\"stepms\":\"200\",\"hx\":\"16\",\"hy\":\"1\",\"dir\":\"-\",\"paused\":\"0\",\"muted\":\"0\",\"auto\":\"0\",\"hold\":\"0\",\"won\":\"0\",\"over\":\"0\",\"mission\":\"Finish with no stumbles\",\"missionok\":\"0\",\"stars\":\"0\",\"ovl\":\"0\",\"endp\":\"-\",\"dbg\":\"hit:8,ovl:true\"}"
+  },
+  {
+    "name": "mute toggle flips muted state",
+    "ok": true,
+    "detail": "muted 0 -> 1"
+  },
+  {
+    "name": "endless run ends after 3 failed waves (3 fails)",
+    "ok": true,
+    "detail": "fails=3 screen=lose"
+  },
+  {
+    "name": "run-over NEW RUN restarts endless at wave 1",
+    "ok": true,
+    "detail": "screen=play wave=1"
+  },
+  {
+    "name": "back to title after endless",
+    "ok": true,
+    "detail": "{\"screen\":\"title\",\"level\":\"1\",\"endless\":\"1\",\"wave\":\"1\",\"chain\":\"1\",\"members\":\"0\",\"score\":\"0\",\"time\":\"41\",\"items\":\"0\",\"target\":\"6\",\"stumbles\":\"0\",\"tangles\":\"0\",\"rivalitems\":\"0\",\"rivalchain\":\"1\",\"dark\":\"0\",\"stepms\":\"200\",\"hx\":\"1\",\"hy\":\"1\",\"dir\":\"-\",\"paused\":\"0\",\"muted\":\"1\",\"auto\":\"0\",\"hold\":\"0\",\"won\":\"0\",\"over\":\"0\",\"mission\":\"Score 600 or more (no tangles)\",\"missionok\":\"0\",\"stars\":\"0\",\"ovl\":\"0\",\"endp\":\"-\",\"dbg\":\"hit:1,ovl:false\"}"
+  },
+  {
+    "name": "U unlock: level 5 loads and plays",
+    "ok": true,
+    "detail": "level=5 target=7 mission=Finish with no stumbles"
+  },
+  {
+    "name": "level 5 won by autoplay (no-stumble mission)",
+    "ok": true,
+    "detail": "score=700 missionok=1 stars=3"
+  },
+  {
+    "name": "win panel LEVELS opens level select",
+    "ok": true,
+    "detail": "{\"screen\":\"levels\",\"level\":\"5\",\"endless\":\"0\",\"wave\":\"0\",\"chain\":\"8\",\"members\":\"7\",\"score\":\"700\",\"time\":\"70\",\"items\":\"7\",\"target\":\"7\",\"stumbles\":\"0\",\"tangles\":\"0\",\"rivalitems\":\"2\",\"rivalchain\":\"3\",\"dark\":\"0\",\"stepms\":\"256\",\"hx\":\"15\",\"hy\":\"5\",\"dir\":\"N\",\"paused\":\"0\",\"muted\":\"1\",\"auto\":\"1\",\"hold\":\"0\",\"won\":\"1\",\"over\":\"1\",\"mission\":\"Finish with no stumbles\",\"missionok\":\"1\",\"stars\":\"3\",\"ovl\":\"0\",\"endp\":\"-\",\"dbg\":\"hit:10,ovl:true\"}"
+  },
+  {
+    "name": "U unlock: level 12 loads and plays",
+    "ok": true,
+    "detail": "level=12 target=12 mission=Finish with 15s or more left"
+  },
+  {
+    "name": "level 12 won by autoplay (score 1200, 3 stars)",
+    "ok": true,
+    "detail": "score=1200 stars=3 missionok=1 time=35"
+  },
+  {
+    "name": "level 12 time mission complete (15s or more left)",
+    "ok": true,
+    "detail": "mission=Finish with 15s or more left missionok=1 time=35"
+  },
+  {
+    "name": "win panel LEVELS opens level select (L12)",
+    "ok": true,
+    "detail": "{\"screen\":\"levels\",\"level\":\"12\",\"endless\":\"0\",\"wave\":\"0\",\"chain\":\"13\",\"members\":\"12\",\"score\":\"1200\",\"time\":\"35\",\"items\":\"12\",\"target\":\"12\",\"stumbles\":\"1\",\"tangles\":\"0\",\"rivalitems\":\"9\",\"rivalchain\":\"10\",\"dark\":\"1\",\"stepms\":\"296\",\"hx\":\"15\",\"hy\":\"8\",\"dir\":\"W\",\"paused\":\"0\",\"muted\":\"1\",\"auto\":\"1\",\"hold\":\"0\",\"won\":\"1\",\"over\":\"1\",\"mission\":\"Finish with 15s or more left\",\"missionok\":\"1\",\"stars\":\"3\",\"ovl\":\"0\",\"endp\":\"-\",\"dbg\":\"hit:9,ovl:true\"}"
+  },
+  {
+    "name": "level select BACK returns to title",
+    "ok": true,
+    "detail": "{\"screen\":\"title\",\"level\":\"12\",\"endless\":\"0\",\"wave\":\"0\",\"chain\":\"13\",\"members\":\"12\",\"score\":\"1200\",\"time\":\"35\",\"items\":\"12\",\"target\":\"12\",\"stumbles\":\"1\",\"tangles\":\"0\",\"rivalitems\":\"9\",\"rivalchain\":\"10\",\"dark\":\"1\",\"stepms\":\"296\",\"hx\":\"15\",\"hy\":\"8\",\"dir\":\"W\",\"paused\":\"0\",\"muted\":\"1\",\"auto\":\"1\",\"hold\":\"0\",\"won\":\"1\",\"over\":\"1\",\"mission\":\"Finish with 15s or more left\",\"missionok\":\"1\",\"stars\":\"3\",\"ovl\":\"0\",\"endp\":\"-\",\"dbg\":\"hit:13,ovl:false\"}"
+  },
+  {
+    "name": "mute toggle flips muted state on title",
+    "ok": true,
+    "detail": "muted 1 -> 0"
+  },
+  {
+    "name": "save file present in IndexedDB persistent mount (family_chain)",
+    "ok": true,
+    "detail": "/data:21 stores=FILE_DATA FILE_DATA keys=[\"/data/.Defold\",\"/data/.family_chain\",\"/data/.family_chain/family_chain.save\"]"
+  },
+  {
+    "name": "save/load: title returns after reload with persisted muted state",
+    "ok": true,
+    "detail": "screen=title muted 1 -> 1"
+  },
+  {
+    "name": "GamePix loaded() reported again after reload",
+    "ok": true,
+    "detail": "flag=1"
+  },
+  {
+    "name": "no page/console errors (excluding GamePix SDK network noise)",
+    "ok": true,
+    "detail": ""
+  }
+]

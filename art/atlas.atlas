@@ -1,0 +1,60 @@
+images {
+  image: "/art/background.png"
+}
+images {
+  image: "/art/floor.png"
+}
+images {
+  image: "/art/title.png"
+}
+images {
+  image: "/art/parent.png"
+}
+images {
+  image: "/art/member_a.png"
+}
+images {
+  image: "/art/member_b.png"
+}
+images {
+  image: "/art/member_c.png"
+}
+images {
+  image: "/art/rival.png"
+}
+images {
+  image: "/art/rival_member.png"
+}
+images {
+  image: "/art/item_apple.png"
+}
+images {
+  image: "/art/item_bread.png"
+}
+images {
+  image: "/art/item_milk.png"
+}
+images {
+  image: "/art/item_rice.png"
+}
+images {
+  image: "/art/item_egg.png"
+}
+images {
+  image: "/art/item_fish.png"
+}
+images {
+  image: "/art/shelf.png"
+}
+images {
+  image: "/art/trolley.png"
+}
+images {
+  image: "/art/star.png"
+}
+images {
+  image: "/art/lock.png"
+}
+images {
+  image: "/art/particle.png"
+}

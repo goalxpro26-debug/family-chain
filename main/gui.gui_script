@@ -1,0 +1,1146 @@
+-- Family Chain: view layer. Owns every screen, the supermarket
+-- board, the family chains, the rival, input (mouse + touch +
+-- keyboard + on-screen D-pad), animations, and mission tracking.
+-- The controller (game#game) owns save data, level flow, ads and
+-- music. The game model lives in main/model.lua (pure logic).
+local audio = require("main.audio")
+local levels = require("main.levels")
+local model = require("main.model")
+
+local W, H = 1136, 640
+local GAME = "game#game"
+
+-- Board geometry: 18x10 grid, 48px cells. GUI coords (y up).
+local CELL = 48
+local BX, BY = 60, 100 -- bottom-left corner of the board
+
+local function cell_cx(cx)
+  return BX + cx * CELL + CELL / 2
+end
+
+local function cell_cy(cy)
+  return BY + cy * CELL + CELL / 2
+end
+
+-- FORWARD DECLARATIONS: every local function referenced in an earlier
+-- closure must be declared here first, or real clicks do nothing.
+local end_level
+local update_hud
+local update_board
+local show_play
+local do_step_dir
+local do_restart
+local wall_elapsed
+
+local C = {
+  white   = vmath.vector4(1, 1, 1, 1),
+  ink     = vmath.vector4(0.16, 0.11, 0.08, 1),
+  panel   = vmath.vector4(0.96, 0.90, 0.78, 1),
+  btn     = vmath.vector4(0.72, 0.32, 0.16, 1),
+  btn2    = vmath.vector4(0.85, 0.55, 0.15, 1),
+  btn_dim = vmath.vector4(0.55, 0.55, 0.55, 1),
+  dim     = vmath.vector4(0, 0, 0, 0.55),
+  danger  = vmath.vector4(0.85, 0.22, 0.15, 1),
+  gold    = vmath.vector4(1, 0.8, 0.25, 1),
+  green   = vmath.vector4(0.25, 0.45, 0.20, 1),
+  teal    = vmath.vector4(0.13, 0.63, 0.59, 1),
+  night   = vmath.vector4(0.08, 0.09, 0.16, 1),
+  clear   = vmath.vector4(1, 1, 1, 0),
+  red     = vmath.vector4(0.92, 0.25, 0.22, 1),
+  yellow  = vmath.vector4(1.0, 0.80, 0.20, 1),
+  blue    = vmath.vector4(0.25, 0.55, 0.95, 1),
+  amber   = vmath.vector4(1.0, 0.72, 0.20, 1),
+  purple  = vmath.vector4(0.55, 0.35, 0.75, 1),
+  cream   = vmath.vector4(0.96, 0.90, 0.78, 1),
+  terra   = vmath.vector4(0.78, 0.38, 0.18, 1),
+  ochre   = vmath.vector4(0.85, 0.60, 0.18, 1),
+  leaf    = vmath.vector4(0.25, 0.45, 0.20, 1),
+  brown   = vmath.vector4(0.35, 0.24, 0.15, 1),
+  dark    = vmath.vector4(0, 0, 0, 0.5),
+}
+
+local DIR_ROT = { E = 0, N = 90, W = 180, S = 270 }
+local MEMBER_IMGS = { "member_a", "member_b", "member_c" }
+
+-- ------------------------------------------------------------ node helpers --
+
+local function track(self, node, overlay)
+  if overlay then self.onodes[#self.onodes + 1] = node
+  else self.nodes[#self.nodes + 1] = node end
+  return node
+end
+
+local function new_box(self, overlay, parent, x, y, w, h, color)
+  local n = gui.new_box_node(vmath.vector3(x, y, 0), vmath.vector3(w, h, 0))
+  gui.set_pivot(n, gui.PIVOT_CENTER)
+  gui.set_color(n, color or C.white)
+  if parent then gui.set_parent(n, parent) else track(self, n, overlay) end
+  return n
+end
+
+local function new_img(self, overlay, parent, image, x, y, w, h)
+  local n = new_box(self, overlay, parent, x, y, w, h, C.white)
+  gui.set_texture(n, "atlas")
+  gui.play_flipbook(n, hash(image))
+  return n
+end
+
+local function new_text(self, overlay, parent, str, x, y, scale, color, wrap_w)
+  local n = gui.new_text_node(vmath.vector3(x, y, 0), str or "")
+  gui.set_font(n, "default")
+  gui.set_pivot(n, gui.PIVOT_CENTER)
+  gui.set_scale(n, vmath.vector3(scale or 1, scale or 1, 1))
+  gui.set_color(n, color or C.white)
+  if wrap_w then
+    gui.set_line_break(n, true)
+    gui.set_size(n, vmath.vector3(wrap_w, 4000, 0))
+  end
+  if parent then gui.set_parent(n, parent) else track(self, n, overlay) end
+  return n
+end
+
+local function pick(self, node, cb, overlay)
+  self.pick[#self.pick + 1] = { node = node, cb = cb, overlay = overlay }
+end
+
+local function button(self, overlay, parent, label, x, y, w, h, scale, cb, color)
+  local b = new_box(self, overlay, parent, x, y, w, h, color or C.btn)
+  local t = new_text(self, overlay, b, label, 0, 0, scale or 1.1, C.white)
+  pick(self, b, function()
+    audio.play("sfx_click")
+    gui.animate(b, gui.PROP_SCALE, vmath.vector3(0.92, 0.92, 1),
+      gui.EASING_OUT, 0.06, 0, function()
+        gui.animate(b, gui.PROP_SCALE, vmath.vector3(1, 1, 1),
+          gui.EASING_OUTBACK, 0.12)
+      end)
+    cb()
+  end, overlay)
+  return b, t
+end
+
+local function obox(self, parent, x, y, w, h, color)
+  return new_box(self, true, parent, x, y, w, h, color)
+end
+
+local function otext(self, parent, str, x, y, scale, color, wrap_w)
+  return new_text(self, true, parent, str, x, y, scale, color, wrap_w)
+end
+
+local function oimg(self, parent, image, x, y, w, h)
+  return new_img(self, true, parent, image, x, y, w, h)
+end
+
+local function clear_all(self)
+  for _, n in ipairs(self.nodes) do pcall(gui.delete_node, n) end
+  for _, n in ipairs(self.onodes) do pcall(gui.delete_node, n) end
+  self.nodes, self.onodes, self.pick = {}, {}, {}
+  self.overlay_up = false
+  self.particles = {}
+  self.popups = {}
+  self.pnodes = {}
+  self.rnodes = {}
+  self.item_nodes = {}
+  self.item_sig = nil
+  self.dark_nodes = {}
+  self.model_node = nil
+  self.gen = (self.gen or 0) + 1
+end
+
+local function clear_overlay(self)
+  for _, n in ipairs(self.onodes) do pcall(gui.delete_node, n) end
+  self.onodes = {}
+  local keep = {}
+  for _, p in ipairs(self.pick) do
+    if not p.overlay then keep[#keep + 1] = p end
+  end
+  self.pick = keep
+  self.gen = (self.gen or 0) + 1
+  self.overlay_up = false
+end
+
+local function bg(self)
+  new_img(self, false, nil, "background", W / 2, H / 2, W, H)
+end
+
+local function panel(self, w, h)
+  obox(self, nil, 0, 0, W, H, C.dim)
+  local p = obox(self, nil, W / 2, H / 2, w, h, C.panel)
+  gui.set_scale(p, vmath.vector3(0.9, 0.9, 1))
+  gui.animate(p, gui.PROP_SCALE, vmath.vector3(1, 1, 1),
+    gui.EASING_OUTBACK, 0.25)
+  self.overlay_up = true
+  return p
+end
+
+-- ------------------------------------------------------------------ HUD --
+
+local function head_xy(self)
+  local m = self.model
+  if m and m.body and m.body[1] then
+    return cell_cx(m.body[1].x), cell_cy(m.body[1].y)
+  end
+  return 492, 340
+end
+
+local function rival_xy(self)
+  local m = self.model
+  if m and m.rival_body and m.rival_body[1] then
+    return cell_cx(m.rival_body[1].x), cell_cy(m.rival_body[1].y)
+  end
+  return 492, 340
+end
+
+local function popup(self, x, y, str, color)
+  local n = new_text(self, false, nil, str, x, y, 1.1, color or C.gold)
+  gui.set_scale(n, vmath.vector3(0.6, 0.6, 1))
+  gui.animate(n, gui.PROP_SCALE, vmath.vector3(1.15, 1.15, 1),
+    gui.EASING_OUTBACK, 0.18)
+  self.popups[#self.popups + 1] = { node = n, life = 0.9 }
+end
+
+local function burst(self, x, y, color, n)
+  for i = 1, n or 6 do
+    local a = math.random() * math.pi * 2
+    local sp = 120 + math.random() * 260
+    local node = new_img(self, false, nil, "particle", x, y, 18, 18)
+    gui.set_color(node, color or C.white)
+    self.particles[#self.particles + 1] = {
+      node = node, vx = math.cos(a) * sp, vy = math.sin(a) * sp, life = 0.55,
+    }
+  end
+end
+
+local function confetti(self)
+  local cols = { C.gold, C.btn, C.green, C.btn2, C.white, C.ochre }
+  for i = 1, 46 do
+    local node = new_img(self, false, nil, "particle",
+      math.random(40, W - 40), H + 20, 20, 20)
+    gui.set_color(node, cols[math.random(#cols)])
+    self.particles[#self.particles + 1] = {
+      node = node, vx = (math.random() - 0.5) * 120,
+      vy = -(140 + math.random() * 160), life = 1.6, confetti = true,
+    }
+  end
+end
+
+local function item_sig(m)
+  if not m then return "-" end
+  local parts = {}
+  for _, it in ipairs(m.items) do
+    parts[#parts + 1] = it.x .. "," .. it.y .. it.kind
+  end
+  return table.concat(parts, "|")
+end
+
+-- Rebuild item nodes when the item set changed.
+local function rebuild_items(self)
+  for _, n in ipairs(self.item_nodes) do pcall(gui.delete_node, n) end
+  self.item_nodes = {}
+  local m = self.model
+  if not m then return end
+  for _, it in ipairs(m.items) do
+    local node = new_img(self, false, nil, "item_" .. it.kind,
+      cell_cx(it.x), cell_cy(it.y), 40, 40)
+    gui.set_scale(node, vmath.vector3(0.6, 0.6, 1))
+    gui.animate(node, gui.PROP_SCALE, vmath.vector3(1, 1, 1),
+      gui.EASING_OUTBACK, 0.2)
+    self.item_nodes[#self.item_nodes + 1] = node
+  end
+end
+
+-- Keep the chain node pools at the right length, then place them.
+local function sync_chain_nodes(self, pool, body, is_rival)
+  while #pool < #body do
+    local i = #pool + 1
+    local img
+    if is_rival then
+      img = i == 1 and "rival" or "rival_member"
+    else
+      img = i == 1 and "parent" or MEMBER_IMGS[((i - 2) % 3) + 1]
+    end
+    local c = body[i] or body[#body]
+    local node = new_img(self, false, nil, img,
+      cell_cx(c.x), cell_cy(c.y), i == 1 and 46 or 40, i == 1 and 46 or 40)
+    if i > 1 then
+      -- Member-join pop.
+      gui.set_scale(node, vmath.vector3(0.5, 0.5, 1))
+      gui.animate(node, gui.PROP_SCALE, vmath.vector3(1, 1, 1),
+        gui.EASING_OUTBACK, 0.25)
+    end
+    pool[#pool + 1] = node
+  end
+  while #pool > #body do
+    local node = pool[#pool]
+    pcall(gui.delete_node, node)
+    pool[#pool] = nil
+  end
+  for i, node in ipairs(pool) do
+    local c = body[i]
+    if c then
+      gui.set_position(node, vmath.vector3(cell_cx(c.x), cell_cy(c.y), 0))
+    end
+  end
+end
+
+update_board = function(self)
+  local m = self.model
+  if not m then return end
+  local sig = item_sig(m)
+  if sig ~= self.item_sig then
+    self.item_sig = sig
+    rebuild_items(self)
+  end
+  sync_chain_nodes(self, self.pnodes, m.body, false)
+  sync_chain_nodes(self, self.rnodes, m.rival_body, true)
+  -- Parent faces the walking direction; rival parent faces its own.
+  if self.pnodes[1] then
+    gui.set_rotation(self.pnodes[1],
+      vmath.quat_rotation_z(math.rad(DIR_ROT[m.dir] or 0)))
+  end
+  if self.rnodes[1] then
+    local rd = m.rival_dir or "E"
+    gui.set_rotation(self.rnodes[1],
+      vmath.quat_rotation_z(math.rad(DIR_ROT[rd] or 0)))
+  end
+  -- Dark aisles: show the overlay for each aisle that went dark.
+  if self.dark_nodes then
+    for i, node in ipairs(self.dark_nodes) do
+      local on = m.dark and m.dark[i] or false
+      gui.set_color(node, on and C.dark or C.clear)
+    end
+  end
+end
+
+update_hud = function(self)
+  local m = self.model
+  if not m then return end
+  if self.hud_timer then
+    local t = math.max(0, math.ceil(m.time_left or 0))
+    gui.set_text(self.hud_timer, "CLOSING  " .. t .. "s")
+    gui.set_color(self.hud_timer, t <= 15 and C.danger or C.white)
+  end
+  if self.hud_items then
+    gui.set_text(self.hud_items, "ITEMS  " .. (m.collected or 0)
+      .. " / " .. (m.def.target or 0))
+    gui.set_color(self.hud_items,
+      (m.collected or 0) >= (m.def.target or 0) and C.gold or C.white)
+  end
+  if self.hud_score then
+    gui.set_text(self.hud_score, "SCORE  " .. model.score_for(m))
+  end
+  if self.hud_chain then
+    local members = #m.body - 1
+    local slow = members <= 2 and "QUICK" or members <= 5 and "SLOWER"
+      or "MUCH SLOWER"
+    gui.set_text(self.hud_chain, "CHAIN  " .. #m.body .. " - " .. slow)
+    gui.set_color(self.hud_chain,
+      members <= 2 and C.ink or members <= 5 and C.btn or C.danger)
+  end
+  if self.hud_stumbles then
+    gui.set_text(self.hud_stumbles, "STUMBLES  " .. (m.stumbles or 0) .. " / 3")
+    gui.set_color(self.hud_stumbles,
+      (m.stumbles or 0) == 0 and C.ink or C.danger)
+  end
+  if self.hud_rival then
+    gui.set_text(self.hud_rival, "RIVAL  " .. #m.rival_body
+      .. " - took " .. (m.rival_got or 0))
+  end
+  if self.hud_mission and self.def and self.def.mission then
+    gui.set_text(self.hud_mission, "MISSION: " .. self.def.mission.text)
+  end
+  update_board(self)
+end
+
+-- Handle model events (sounds + popups). Called after every model
+-- update and after every direct model action.
+local function drain_events(self)
+  local m = self.model
+  if not m then return end
+  for _, ev in ipairs(m.events) do
+    if ev == "pickup" then
+      audio.play("sfx_pickup")
+      local hx, hy = head_xy(self)
+      popup(self, hx, hy + 30, "+100", C.gold)
+    elseif ev == "join" then
+      audio.play("sfx_join")
+      local hx, hy = head_xy(self)
+      burst(self, hx, hy, C.ochre, 6)
+    elseif ev == "tangle" then
+      audio.play("sfx_tangle")
+      local hx, hy = head_xy(self)
+      burst(self, hx, hy, C.danger, 12)
+      popup(self, hx, hy + 30, "TANGLED! -100", C.danger)
+    elseif ev == "stumble" then
+      audio.play("sfx_stumble")
+      local hx, hy = head_xy(self)
+      popup(self, hx, hy + 30, "STUMBLE!", C.danger)
+    elseif ev == "rival" then
+      audio.play("sfx_rival")
+      local rx, ry = rival_xy(self)
+      popup(self, rx, ry + 30, "RIVAL TOOK IT!", C.leaf)
+    elseif ev == "dark" then
+      audio.play("sfx_dark")
+      popup(self, 492, 520, "LIGHTS OUT - AN AISLE GOES DARK", C.amber)
+    elseif ev == "win" then
+      audio.play("sfx_win")
+      confetti(self)
+    elseif ev == "lose" then
+      audio.play("sfx_lose")
+    end
+  end
+  m.events = {}
+end
+
+-- ---------------------------------------------------------------- screens --
+
+local function show_title(self, data)
+  self.screen = "title"
+  self.phase = "title"
+  self.paused = false
+  self.user_paused = false
+  clear_all(self)
+  bg(self)
+  new_img(self, false, nil, "title", 568, 585, 560, 130)
+  new_text(self, false, nil,
+    "Toko Senja - a supermarket in Java at closing time. Steer the parent at the head of the family chain.",
+    568, 505, 0.95, C.ink, 900)
+  -- A little diorama: the parent, three members in a chain, the
+  -- rival family, and a trolley, joined by a dotted line.
+  new_img(self, false, nil, "parent", 340, 400, 56, 56)
+  new_img(self, false, nil, "member_a", 400, 400, 48, 48)
+  new_img(self, false, nil, "member_b", 460, 400, 48, 48)
+  new_img(self, false, nil, "member_c", 520, 400, 48, 48)
+  new_img(self, false, nil, "rival", 700, 400, 56, 56)
+  new_img(self, false, nil, "rival_member", 760, 400, 48, 48)
+  new_img(self, false, nil, "trolley", 836, 400, 64, 48)
+  new_img(self, false, nil, "item_apple", 600, 400, 40, 40)
+  new_text(self, false, nil,
+    "Every grocery you pick up adds a family member to the tail. The reward is the cost: a longer chain scores more but steps slower and tangles more easily. Lights go out aisle by aisle. The rival family races for the same shelves.",
+    568, 320, 0.95, C.ink, 780)
+  local play = button(self, false, nil, "PLAY", 568, 200, 320, 80, 1.6,
+    function() msg.post(GAME, "ui_play", {}) end, C.btn)
+  gui.animate(play, gui.PROP_SCALE, vmath.vector3(1.06, 1.06, 1),
+    gui.EASING_INOUTSINE, 0.7, 0, nil, gui.PLAYBACK_LOOP_PINGPONG)
+  button(self, false, nil, "LEVELS", 400, 110, 260, 56, 1.2,
+    function() msg.post(GAME, "ui_levels", {}) end, C.btn2)
+  button(self, false, nil, "ENDLESS", 736, 110, 260, 56, 1.2,
+    function() msg.post(GAME, "ui_endless", {}) end, C.btn2)
+  button(self, false, nil, "HOW TO PLAY", 568, 40, 320, 56, 1.2,
+    function() msg.post(GAME, "ui_howto", {}) end)
+  if data.endless_best and data.endless_best > 0 then
+    new_text(self, false, nil, "Endless best: " .. data.endless_best .. " waves",
+      150, 600, 0.9, C.ink)
+  end
+  new_text(self, false, nil, "An original game by ORQA",
+    150, 30, 0.8, C.white)
+  self.mute_btn, self.mute_label = button(self, false, nil,
+    (self.muted and "SOUND OFF" or "SOUND ON"), 1030, 600, 150, 48, 0.85,
+    function() msg.post(GAME, "ui_mute", {}) end)
+end
+
+local function show_levels(self, data)
+  self.screen = "levels"
+  self.phase = "levels"
+  clear_all(self)
+  bg(self)
+  new_text(self, false, nil, "Pick a Shop Floor", 568, 608, 1.8, C.ink)
+  local unlocked = data.unlocked or 1
+  for i = 1, #levels.LEVELS do
+    local col = (i - 1) % 4
+    local row = math.floor((i - 1) / 4)
+    local x = 218 + col * 240
+    local y = 460 - row * 150
+    local locked = i > unlocked
+    local b = new_box(self, false, nil, x, y, 190, 120,
+      locked and C.btn_dim or C.btn)
+    new_text(self, false, b, tostring(i), 0, 34, 1.6, C.white)
+    new_text(self, false, b, levels.LEVELS[i].name, 0, -2, 0.75, C.white)
+    if locked then
+      new_img(self, false, b, "lock", 0, -40, 30, 40)
+    else
+      local stars = (data.stars and data.stars[i]) or 0
+      for s = 1, 3 do
+        local st = new_img(self, false, b, "star",
+          (s - 2) * 34, -40, 28, 28)
+        if s > stars then
+          gui.set_color(st, vmath.vector4(0.6, 0.6, 0.6, 0.7))
+        end
+      end
+      pick(self, b, function()
+        audio.play("sfx_click")
+        msg.post(GAME, "ui_pick_level", { level = i })
+      end)
+    end
+  end
+  button(self, false, nil, "BACK", 568, 70, 220, 64, 1.2,
+    function() msg.post(GAME, "ui_quit", {}) end)
+end
+
+-- ------------------------------------------------------------ play screen --
+
+show_play = function(self, data)
+  self.screen = "play"
+  self.level = data.level or 1
+  self.endless = data.endless or false
+  self.wave = data.wave or 0
+  -- Rebuild the level def here (see game.script: the def is too big
+  -- to pass through msg.post).
+  if self.endless then
+    self.def = levels.endless_def(self.wave)
+  else
+    self.def = levels.level_def(self.level)
+  end
+  self.model = model.new(self.def, self.wave)
+  self.over = false
+  self.end_pending = nil
+  self.end_timer = 0
+  self.paused = false
+  self.user_paused = false -- a fresh game clears any stale pause state
+  self.banner_active = false
+  self.banner_timer = nil
+  self.banner_node = nil
+  self.bot_hold = false -- a fresh game clears any latched bot hold
+  self.keys = {}
+  -- Wall-clock anchor for the closing timer (see update()).
+  self.level_start_wall = os.time()
+  self.paused_wall_total = 0
+  self._pause_wall_start = nil
+  self.pnodes = {}
+  self.rnodes = {}
+  self.item_nodes = {}
+  self.item_sig = nil
+  self.dark_nodes = {}
+  clear_all(self)
+  bg(self)
+  local def = self.def
+  local m = self.model
+  -- Top bar (y 592..640).
+  new_box(self, false, nil, 568, 616, W, 48, vmath.vector4(0, 0, 0, 0.85))
+  local who = self.endless and ("Endless - Wave " .. self.wave)
+    or ("Level " .. self.level .. " - " .. def.name)
+  new_text(self, false, nil, who, 210, 624, 1.0, C.amber)
+  self.hud_mission = new_text(self, false, nil, "", 568, 606, 0.8, C.white, 480)
+  self.hud_timer = new_text(self, false, nil, "", 880, 620, 1.2, C.white)
+  self.hud_items = new_text(self, false, nil, "", 880, 596, 0.9, C.white)
+  button(self, false, nil, "MENU", 1090, 618, 80, 34, 0.75,
+    function() msg.post(GAME, "ui_quit", {}) end, C.btn2)
+  button(self, false, nil, "II", 1000, 618, 44, 34, 0.8,
+    function() msg.post(GAME, "ui_pause", {}) end, C.btn2)
+  -- The board: floor tile pattern, then shelf images on wall cells.
+  new_img(self, false, nil, "floor", 492, 340, 864, 480)
+  for k in pairs(m.walls) do
+    local cx, cy = k:match("^(%-?%d+),(%-?%d+)$")
+    cx, cy = tonumber(cx), tonumber(cy)
+    new_img(self, false, nil, "shelf",
+      cell_cx(cx), cell_cy(cy), 48, 48)
+  end
+  -- Dark-aisle overlays (hidden until an aisle's lights go out).
+  -- Created after the shelves but before the chains/items, so the
+  -- chains stay visible in the dark.
+  for i, a in ipairs(levels.AISLES) do
+    local x0 = BX + a[1] * CELL
+    local x1 = BX + (a[2] + 1) * CELL
+    local node = new_box(self, false, nil, (x0 + x1) / 2, 340,
+      x1 - x0, 480, C.clear)
+    self.dark_nodes[i] = node
+  end
+  -- Right panel: the chain, the numbers, the D-pad. All text is dark
+  -- ink: the panel background is cream, and white text on cream is
+  -- unreadable (title/play screenshots, Dec 8).
+  new_text(self, false, nil, "THE FAMILY CHAIN", 1038, 560, 1.0, C.ink)
+  self.hud_chain = new_text(self, false, nil, "", 1038, 528, 1.0, C.ink)
+  self.hud_score = new_text(self, false, nil, "", 1038, 498, 1.0, C.ink)
+  self.hud_stumbles = new_text(self, false, nil, "", 1038, 468, 0.9, C.ink)
+  self.hud_rival = new_text(self, false, nil, "", 1038, 438, 0.85, C.ink, 190)
+  new_text(self, false, nil,
+    "A longer chain scores more but steps slower. Watch the rival family - they take what you leave.",
+    1038, 385, 0.8, C.ink, 190)
+  -- D-pad: up / left / right / down.
+  local function dpad(label, x, y, dir)
+    button(self, false, nil, label, x, y, 56, 56, 1.2,
+      function() do_step_dir(self, dir) end, C.btn2)
+  end
+  dpad("UP", 1038, 300, "N")
+  dpad("<", 976, 238, "W")
+  dpad(">", 1100, 238, "E")
+  dpad("DOWN", 1038, 176, "S")
+  new_text(self, false, nil, "Arrows / D-pad steer", 1038, 130, 0.75, C.ink)
+  button(self, false, nil, "SOUND", 1038, 88, 120, 40, 0.8,
+    function() msg.post(GAME, "ui_mute", {}) end, C.btn2)
+  -- Keys line: it renders on the dark skirting strip at the bottom
+  -- (its anchor sits ~28px above where the glyphs land), so it is
+  -- cream, not ink: dark ink on the dark skirting is unreadable.
+  new_text(self, false, nil, "P pause, M mute, A bot, R restart",
+    1030, 48, 0.6, C.cream)
+  update_hud(self)
+  -- Mission banner: centre-top, deleted DIRECTLY on timer expiry
+  -- even while paused (an ad can pause the game right after Play).
+  local banner_text = "MISSION: " .. self.def.mission.text
+  local bb = obox(self, nil, 568, 566, 560, 30, C.panel)
+  gui.set_scale(bb, vmath.vector3(0.9, 0.9, 1))
+  gui.animate(bb, gui.PROP_SCALE, vmath.vector3(1, 1, 1),
+    gui.EASING_OUTBACK, 0.25)
+  otext(self, bb, banner_text, 0, 0, 0.85, C.ink, 600)
+  self.banner_node = bb
+  self.banner_timer = 2.5
+  self.banner_active = true
+  audio.play("sfx_mission")
+end
+
+-- --------------------------------------------------------------- overlays --
+
+local function show_pause(self)
+  self.paused = true
+  clear_overlay(self)
+  local p = panel(self, 460, 460)
+  otext(self, p, "PAUSED", 0, 170, 2.0, C.ink)
+  button(self, true, p, "RESUME", 0, 80, 320, 72, 1.2,
+    function() msg.post(GAME, "ui_resume", {}) end)
+  button(self, true, p, "RESTART", 0, -10, 320, 72, 1.2,
+    function() msg.post(GAME, "ui_retry", {}) end, C.btn2)
+  button(self, true, p, "SOUND: " .. (self.muted and "OFF" or "ON"),
+    0, -100, 320, 72, 1.2,
+    function() msg.post(GAME, "ui_mute", {}) end, C.btn2)
+  button(self, true, p, "QUIT TO TITLE", 0, -180, 320, 64, 1.1,
+    function() msg.post(GAME, "ui_quit", {}) end)
+end
+
+local function show_win(self, data)
+  self.screen = "win"
+  self.phase = "win"
+  clear_overlay(self)
+  confetti(self)
+  audio.play("sfx_mission")
+  local p = panel(self, 520, 640)
+  if data.endless then
+    otext(self, p, "LIST COMPLETE!", 0, 220, 1.5, C.btn)
+    otext(self, p, "Wave " .. (data.wave or 0)
+      .. " - the family got everything!",
+      0, 172, 1.1, C.ink)
+  else
+    otext(self, p, "LIST COMPLETE!", 0, 220, 1.5, C.btn)
+    otext(self, p, (self.def and self.def.name or "") ..
+      " - closing time beaten!", 0, 172, 1.1, C.ink)
+  end
+  for s = 1, 3 do
+    local st = oimg(self, p, "star", (s - 2) * 90, 92, 72, 72)
+    gui.set_scale(st, vmath.vector3(0.2, 0.2, 1))
+    if s <= (data.stars or 1) then
+      gui.animate(st, gui.PROP_SCALE, vmath.vector3(1, 1, 1),
+        gui.EASING_OUTBACK, 0.35, 0.15 + s * 0.18)
+    else
+      gui.set_color(st, vmath.vector4(0.6, 0.6, 0.6, 0.7))
+      gui.animate(st, gui.PROP_SCALE, vmath.vector3(1, 1, 1),
+        gui.EASING_OUTBACK, 0.35, 0.15 + s * 0.18)
+    end
+  end
+  otext(self, p, "SCORE  " .. (data.score or 0)
+    .. "   Items  " .. (data.items or 0)
+    .. " / " .. (data.target or 0),
+    0, 8, 1.2, C.ink)
+  if data.endless then
+    otext(self, p, "Waves done  " .. (data.waves or 0) ..
+      "   Total score  " .. (data.total_score or 0),
+      0, -34, 1.0, C.ink)
+  else
+    otext(self, p, "Chain  " .. (data.chain or 0) ..
+      "   Stumbles  " .. (data.stumbles or 0),
+      0, -34, 1.0, C.ink)
+  end
+  otext(self, p, data.mission_ok and "Mission complete!" or
+    "Mission missed - try again for the bonus", 0, -58, 0.95,
+    data.mission_ok and C.green or C.danger)
+  local y = -112
+  if data.endless then
+    button(self, true, p, "NEXT WAVE", 0, y, 340, 76, 1.3,
+      function() msg.post(GAME, "ui_next", {}) end)
+    y = y - 85
+  elseif data.has_next then
+    button(self, true, p, "NEXT LEVEL", 0, y, 340, 76, 1.3,
+      function() msg.post(GAME, "ui_next", {}) end)
+    y = y - 85
+  end
+  button(self, true, p, "REPLAY", 0, y, 340, 72, 1.2,
+    function() msg.post(GAME, "ui_retry", {}) end, C.btn2)
+  button(self, true, p, "LEVELS", 0, y - 85, 340, 72, 1.2,
+    function() msg.post(GAME, "ui_levels", {}) end, C.btn2)
+end
+
+local function show_lose(self, data)
+  self.screen = "lose"
+  self.phase = "lose"
+  clear_overlay(self)
+  local p = panel(self, 520, 460)
+  if data.endless and data.run_over then
+    otext(self, p, "THE SHOP CLOSED", 0, 170, 1.7, C.danger)
+    otext(self, p, "Three waves went dark - the run is over.",
+      0, 115, 1.1, C.ink, 460)
+    otext(self, p, "Waves done  " .. (data.waves or 0),
+      0, 55, 1.3, C.ink)
+    otext(self, p, "Total score  " .. (data.total_score or 0),
+      0, 5, 1.3, C.ink)
+    otext(self, p, "Best  " .. (data.best or 0) .. " waves", 0, -28, 1.1, C.ink)
+    button(self, true, p, "NEW RUN", 0, -80, 340, 76, 1.3,
+      function() msg.post(GAME, "ui_endless", {}) end)
+    button(self, true, p, "TITLE", 0, -170, 340, 72, 1.2,
+      function() msg.post(GAME, "ui_quit", {}) end, C.btn2)
+    return
+  end
+  if data.endless then
+    otext(self, p, "THE SHOP CLOSED", 0, 170, 1.5, C.danger)
+    otext(self, p, data.reason or "The list was not finished.",
+      0, 115, 1.1, C.ink, 460)
+    otext(self, p, "Fails  " .. (data.fails or 0) .. " / 3", 0, 55, 1.3, C.ink)
+    otext(self, p, "Items  " .. (data.items or 0) ..
+      " / " .. (data.target or 0),
+      0, 5, 1.3, C.ink)
+    button(self, true, p, "NEXT WAVE", 0, -70, 340, 76, 1.3,
+      function() msg.post(GAME, "ui_retry", {}) end)
+    button(self, true, p, "TITLE", 0, -160, 340, 72, 1.2,
+      function() msg.post(GAME, "ui_quit", {}) end, C.btn2)
+    return
+  end
+  otext(self, p, "THE SHOP CLOSED", 0, 170, 1.5, C.danger)
+  otext(self, p, data.reason or "The list was not finished.",
+    0, 115, 1.1, C.ink, 460)
+  otext(self, p, "Items  " .. (data.items or 0) ..
+    " / " .. (data.target or 0) ..
+    "   Stumbles  " .. (data.stumbles or 0),
+    0, 55, 1.3, C.ink)
+  otext(self, p, "SCORE  " .. (data.score or 0),
+    0, 5, 1.3, C.ink)
+  button(self, true, p, "TRY AGAIN", 0, -70, 340, 76, 1.3,
+    function() msg.post(GAME, "ui_retry", {}) end)
+  button(self, true, p, "LEVELS", 0, -160, 340, 72, 1.2,
+    function() msg.post(GAME, "ui_levels", {}) end, C.btn2)
+end
+
+local function show_howto(self)
+  clear_overlay(self)
+  local p = panel(self, 700, 560)
+  otext(self, p, "HOW TO PLAY", 0, 245, 1.8, C.ink)
+  otext(self, p,
+    "Toko Senja is a supermarket in Java, and it closes soon. You steer the parent at the head of a family chain of shoppers.\\n\\n" ..
+    "Steer with the arrow keys or the on-screen buttons (W, S and D also steer; A runs the autoplay bot). Every grocery you pick up adds a family member to the tail and scores 100. The reward is the cost: a longer chain steps slower and tangles more easily.\\n\\n" ..
+    "TANGLE: steer the head into your own chain and the last two members drop off, costing 100 points. With fewer than two members it counts as a stumble instead. Bump into a shelf and that is a stumble too. Three stumbles end the level.\\n\\n" ..
+    "The rival family chain races for the same shelves. If they reach a grocery first, it is gone. Lights go out aisle by aisle as closing time nears, and groceries stop appearing in dark aisles.\\n\\n" ..
+    "WIN: collect the target number of groceries before the closing timer runs out. Each level has a mission: a score target, no stumbles, or finishing with 15 seconds left. In endless mode, waves keep coming and 3 failed waves end the run.\\n\\n" ..
+    "Controls: arrow keys / on-screen buttons (W, S, D also steer). Keys: P pause, M mute, R restart, A autoplay bot, U unlock (title). While paused, a direction key steps once.",
+    0, -10, 1.0, C.ink, 620)
+  button(self, true, p, "GOT IT", 0, -240, 300, 64, 1.2,
+    function() clear_overlay(self) end)
+end
+
+-- ------------------------------------------------------------ game actions --
+
+end_level = function(self, won, reason)
+  self.dbg = "end_level:" .. tostring(won) .. ",over_before:" .. tostring(self.over)
+  if self.over then return end
+  self.over = true
+  self.end_pending = won and "win" or "lose"
+  self.end_reason = reason
+  self.end_timer = os.time() + 2 -- wall-clock delay, not dt
+  if won then
+    confetti(self)
+    audio.play("sfx_mission")
+  end
+end
+
+-- Steer: set the pending direction, or (while paused) step once.
+-- A direction key or D-pad tap calls this.
+do_step_dir = function(self, dir)
+  self.dbg = "dir:" .. tostring(dir) .. ",scr:" .. self.screen
+    .. ",pau:" .. tostring(self.paused) .. ",over:" .. tostring(self.over)
+  if self.screen ~= "play" or self.over then return end
+  local m = self.model
+  if not m then return end
+  if self.paused then
+    -- Paused single-step (frame advance, a hidden QA aid): the bot
+    -- is switched off so the step is exactly the one asked for.
+    -- The stun clock uses unfrozen wall time here: wall_elapsed()
+    -- freezes while paused, so a stun set by the previous step
+    -- would never expire for the next one.
+    self.autoplay = false
+    m.elapsed = os.time() - (self.level_start_wall or os.time())
+      - (self.paused_wall_total or 0)
+    m.pending_dir = dir
+    model.step_player(m)
+    drain_events(self)
+    update_hud(self)
+    if m.over and not self.end_pending then
+      end_level(self, m.won, m.reason)
+    end
+    return
+  end
+  m.pending_dir = dir
+end
+
+do_restart = function(self)
+  self.dbg = "restart,scr:" .. self.screen .. ",pau:" .. tostring(self.paused)
+    .. ",over:" .. tostring(self.over)
+  if self.screen ~= "play" then return end
+  msg.post(GAME, "ui_retry", {})
+end
+
+-- Wall-clock seconds since level start, excluding paused time.
+wall_elapsed = function(self)
+  local now = os.time()
+  if not self.level_start_wall then return 0 end
+  if self.paused then
+    if not self._pause_wall_start then
+      self._pause_wall_start = now
+    end
+    return self._pause_wall_start - self.level_start_wall
+      - (self.paused_wall_total or 0)
+  end
+  if self._pause_wall_start then
+    self.paused_wall_total = (self.paused_wall_total or 0)
+      + (now - self._pause_wall_start)
+    self._pause_wall_start = nil
+  end
+  return now - self.level_start_wall - (self.paused_wall_total or 0)
+end
+
+-- ------------------------------------------------------------------ input --
+
+-- Key-repeat guard: a held key makes the browser fire repeated
+-- keydown events, and at low headless FPS several repeats can land in
+-- one engine frame and double-fire toggles. Ignore a repeat of the
+-- same action within 0.12s: self.now only advances once per frame,
+-- so same-frame repeats share the timestamp and are swallowed, while
+-- a real press on a later frame always passes. Only call with
+-- action.pressed true.
+local function debounced(self, action_id)
+  self._last_key = self._last_key or {}
+  local now = self.now or 0
+  local last = self._last_key[action_id]
+  if last and now - last < 0.12 then return true end
+  self._last_key[action_id] = now
+  return false
+end
+
+function on_input(self, action_id, action)
+  if action_id == hash("touch") then
+    if action.pressed then
+      self.last_touch_x = action.x
+      self.last_touch_y = action.y
+      self.dbg = "touch:" .. tostring(action.x) .. "," .. tostring(action.y)
+        .. ",ovl:" .. tostring(self.overlay_up) .. ",n:" .. #self.pick
+      -- While a panel is up, only overlay picks count (panel-flag gate
+      -- only - never gate on screen ~= "play", or the title buttons die).
+      local only_overlay = self.overlay_up
+      for i, p in ipairs(self.pick) do
+        if (not only_overlay or p.overlay) and
+            gui.pick_node(p.node, action.x, action.y) then
+          self.dbg = "hit:" .. i .. ",ovl:" .. tostring(p.overlay)
+          p.cb()
+          return
+        end
+      end
+      self.dbg = "miss"
+    end
+  elseif action_id == hash("pause_key") then
+    if action.pressed and not debounced(self, action_id) then
+      if self.user_paused then
+        msg.post(GAME, "ui_resume", {})
+      elseif self.screen == "play" then
+        msg.post(GAME, "ui_pause", {})
+      end
+    end
+  elseif action_id == hash("submit_key") then
+    if action.pressed and not debounced(self, action_id) then
+      self.dbg = "submit:" .. self.screen
+      if self.screen == "title" then msg.post(GAME, "ui_play", {})
+      elseif self.screen == "win" then msg.post(GAME, "ui_next", {})
+      elseif self.screen == "lose" then msg.post(GAME, "ui_retry", {})
+      end
+    end
+  elseif action_id == hash("action_key") then
+    if action.pressed and not debounced(self, action_id) then
+      if self.screen == "title" then msg.post(GAME, "ui_play", {}) end
+    end
+  elseif action_id == hash("reset_key") then
+    if action.pressed and not debounced(self, action_id) then
+      do_restart(self)
+    end
+  elseif action_id == hash("auto_key") then
+    if action.pressed and not debounced(self, action_id) then
+      self.autoplay = not self.autoplay
+      print("autoplay", self.autoplay)
+    end
+  elseif action_id == hash("hold_key") then
+    -- Hidden QA aid (like A/U): latch the autoplay bot OFF while
+    -- keeping it toggled on, so a lose path can be driven
+    -- deterministically (the bot would otherwise win the level).
+    if action.pressed and not debounced(self, action_id) then
+      self.bot_hold = not self.bot_hold
+      self.dbg = "hold:" .. tostring(self.bot_hold)
+      print("bot_hold", self.bot_hold)
+    end
+  elseif action_id == hash("unlock_key") then
+    if action.pressed and not debounced(self, action_id)
+        and self.screen == "title" then
+      msg.post(GAME, "ui_unlock_all", {})
+    end
+  elseif action_id == hash("mute_key") then
+    if action.pressed and not debounced(self, action_id) then
+      msg.post(GAME, "ui_mute", {})
+    end
+  elseif action_id == hash("up_key") then
+    if action.pressed and not debounced(self, action_id) then
+      do_step_dir(self, "N")
+    end
+  elseif action_id == hash("down_key") then
+    if action.pressed and not debounced(self, action_id) then
+      do_step_dir(self, "S")
+    end
+  elseif action_id == hash("left_key") then
+    if action.pressed and not debounced(self, action_id) then
+      do_step_dir(self, "W")
+    end
+  elseif action_id == hash("right_key") then
+    if action.pressed and not debounced(self, action_id) then
+      do_step_dir(self, "E")
+    end
+  end
+end
+
+-- ----------------------------------------------------------------- update --
+
+local function report_state(self)
+  if html5 then
+    local m = self.model
+    local mission_txt = ""
+    if self.def and self.def.mission and self.def.mission.text then
+      mission_txt = string.gsub(self.def.mission.text, "|", " ")
+    end
+    local dark_n = 0
+    if m and m.dark then
+      for _ in pairs(m.dark) do dark_n = dark_n + 1 end
+    end
+    pcall(html5.run, "document.title='FAMCHAIN|screen=" .. self.screen ..
+      "|level=" .. (self.level or 0) ..
+      "|endless=" .. (self.endless and 1 or 0) ..
+      "|wave=" .. (self.wave or 0) ..
+      "|chain=" .. (m and #m.body or 0) ..
+      "|members=" .. (m and (#m.body - 1) or 0) ..
+      "|score=" .. (m and math.floor(model.score_for(m)) or 0) ..
+      "|time=" .. (m and math.floor(m.time_left or 0) or 0) ..
+      "|items=" .. (m and (m.collected or 0) or 0) ..
+      "|target=" .. (m and (m.def.target or 0) or 0) ..
+      "|stumbles=" .. (m and (m.stumbles or 0) or 0) ..
+      "|tangles=" .. (m and (m.tangles or 0) or 0) ..
+      "|rivalitems=" .. (m and (m.rival_got or 0) or 0) ..
+      "|rivalchain=" .. (m and #m.rival_body or 0) ..
+      "|dark=" .. dark_n ..
+      "|stepms=" .. (m and model.interval_ms(m) or 0) ..
+      "|hx=" .. (m and m.body[1] and m.body[1].x or -1) ..
+      "|hy=" .. (m and m.body[1] and m.body[1].y or -1) ..
+      "|dir=" .. (m and (m.dir or "-") or "-") ..
+      "|paused=" .. (self.paused and 1 or 0) ..
+      "|muted=" .. (self.muted and 1 or 0) ..
+      "|auto=" .. (self.autoplay and 1 or 0) ..
+      "|hold=" .. (self.bot_hold and 1 or 0) ..
+      "|won=" .. (m and m.won and 1 or 0) ..
+      "|over=" .. (self.over and 1 or 0) ..
+      "|mission=" .. mission_txt ..
+      "|missionok=" .. (m and m.mission_ok and 1 or 0) ..
+      "|stars=" .. (m and (m.stars or 0) or 0) ..
+      "|ovl=" .. (self.overlay_up and 1 or 0) ..
+      "|endp=" .. (self.end_pending or "-") ..
+      "|dbg=" .. (self.dbg or "") .. "'")
+  end
+end
+
+function update(self, dt)
+  self.now = (self.now or 0) + dt
+  -- Report the state every frame: the harness polls the window title.
+  report_state(self)
+  -- Keep the wall clock honest even while paused: wall_elapsed()
+  -- books the pause start, so the timer freezes during a pause.
+  local we = wall_elapsed(self)
+  -- Mission banner: delete the node DIRECTLY on timer expiry, even when
+  -- paused (an ad can pause the game right after Play).
+  if self.banner_active and self.banner_timer then
+    self.banner_timer = self.banner_timer - dt
+    if self.banner_timer <= 0 then
+      self.banner_active = false
+      self.banner_timer = nil
+      if self.banner_node then
+        pcall(gui.delete_node, self.banner_node)
+        self.banner_node = nil
+      end
+    end
+  end
+  -- Item bob: a gentle pulse on the grocery nodes.
+  if self.item_nodes then
+    local s = 1 + 0.08 * math.sin(self.now * 4)
+    for _, n in ipairs(self.item_nodes) do
+      gui.set_scale(n, vmath.vector3(s, s, 1))
+    end
+  end
+  if self.paused then return end
+  -- particles
+  for i = #self.particles, 1, -1 do
+    local p = self.particles[i]
+    p.life = p.life - dt
+    if p.life <= 0 then
+      pcall(gui.delete_node, p.node)
+      table.remove(self.particles, i)
+    else
+      local pos = gui.get_position(p.node)
+      if p.confetti then
+        p.vy = p.vy - 60 * dt
+        pos.x = pos.x + p.vx * dt + math.sin(p.life * 9) * 30 * dt
+      else
+        p.vy = p.vy - 900 * dt
+        pos.x = pos.x + p.vx * dt
+      end
+      pos.y = pos.y + p.vy * dt
+      gui.set_position(p.node, pos)
+      local c = gui.get_color(p.node)
+      c.w = math.max(0, math.min(1, p.life / 0.5))
+      gui.set_color(p.node, c)
+    end
+  end
+  -- score popups
+  for i = #self.popups, 1, -1 do
+    local p = self.popups[i]
+    p.life = p.life - dt
+    if p.life <= 0 then
+      pcall(gui.delete_node, p.node)
+      table.remove(self.popups, i)
+    else
+      local pos = gui.get_position(p.node)
+      pos.y = pos.y + 42 * dt
+      gui.set_position(p.node, pos)
+      local c = gui.get_color(p.node)
+      c.w = math.max(0, p.life / 0.9)
+      gui.set_color(p.node, c)
+    end
+  end
+  if self.screen ~= "play" then return end
+  local m = self.model
+  if not m then return end
+  model.update(m, dt, we, self.autoplay and not self.bot_hold)
+  drain_events(self)
+  update_hud(self)
+  -- Win/lose delay (wall clock), then hand over to the controller.
+  if m.over and not self.end_pending then
+    end_level(self, m.won, m.reason)
+  end
+  if self.end_pending and self.end_timer then
+    if os.time() >= self.end_timer then
+      local pending = self.end_pending
+      local reason = self.end_reason
+      self.dbg = "fire:" .. tostring(pending)
+      self.end_pending = nil
+      self.end_reason = nil
+      if pending == "win" then
+        msg.post(GAME, "ui_level_won",
+          { score = math.floor(m.score or 0),
+            stars = m.stars or 1,
+            mission_ok = m.mission_ok or false,
+            items = m.collected or 0,
+            target = m.def.target or 0,
+            chain = #m.body,
+            stumbles = m.stumbles or 0,
+            tangles = m.tangles or 0,
+            time_left = math.floor(m.time_left or 0) })
+      else
+        msg.post(GAME, "ui_level_lost",
+          { score = math.floor(m.score or 0),
+            reason = reason,
+            items = m.collected or 0,
+            target = m.def.target or 0,
+            stumbles = m.stumbles or 0,
+            chain = #m.body })
+      end
+    end
+  end
+end
+
+-- --------------------------------------------------------------- messages --
+
+function on_message(self, message_id, message, sender)
+  if message_id == hash("show_title") then
+    self.muted = message.muted or false
+    self.endless_best = message.endless_best or 0
+    self.fails = 0
+    self.waves = 0
+    show_title(self, message)
+  elseif message_id == hash("show_levels") then
+    self.muted = message.muted or false
+    show_levels(self, message)
+  elseif message_id == hash("show_play") then
+    self.muted = message.muted or false
+    show_play(self, message)
+  elseif message_id == hash("show_win") then
+    self.fails = message.fails or 0
+    self.waves = message.waves or 0
+    show_win(self, message)
+  elseif message_id == hash("show_lose") then
+    self.fails = message.fails or 0
+    self.waves = message.waves or 0
+    show_lose(self, message)
+  elseif message_id == hash("show_howto") then
+    show_howto(self)
+  elseif message_id == hash("show_pause") then
+    self.user_paused = true
+    self.banner_active = false
+    show_pause(self)
+  elseif message_id == hash("hide_pause") then
+    self.user_paused = false
+    self.paused = false
+    clear_overlay(self)
+  elseif message_id == hash("ad_pause") then
+    self.paused = true
+  elseif message_id == hash("ad_resume") then
+    self.paused = self.user_paused or false
+  elseif message_id == hash("set_mute") then
+    self.muted = message.muted
+    if self.mute_label then
+      gui.set_text(self.mute_label,
+        self.muted and "SOUND OFF" or "SOUND ON")
+    end
+  end
+end
+
+-- -------------------------------------------------------------------- init --
+
+function init(self)
+  msg.post(".", "acquire_input_focus")
+  math.randomseed(os.time())
+  self.nodes = {}
+  self.onodes = {}
+  self.pick = {}
+  self.pnodes = {}
+  self.rnodes = {}
+  self.item_nodes = {}
+  self.item_sig = nil
+  self.dark_nodes = {}
+  self.particles = {}
+  self.popups = {}
+  self.screen = "title"
+  self.phase = "title"
+  self.muted = false
+  self.autoplay = false
+  self.bot_hold = false
+  self.paused = false
+  self.user_paused = false
+  self.over = false
+  self.report_t = 0
+  self.now = 0
+  self.banner_active = false
+  self.banner_timer = nil
+  self.banner_node = nil
+  self.level_start_wall = nil
+  self.paused_wall_total = 0
+  self._pause_wall_start = nil
+  self.keys = {}
+  self.model_node = nil
+  self.overlay_up = false
+  self.fails = 0
+  self.waves = 0
+  self.dbg = ""
+end
